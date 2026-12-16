@@ -362,6 +362,7 @@ window.__ModuleLoader__.load({
 				?? column.querySelector('[data-window-drag]');
 			if (row === null) return;
 			const identity = row.querySelector('[aria-hidden="true"]') ?? row.querySelector('span,button') ?? row;
+			logoLayoutNode = identity;
 
 			// 基准：第一次运行时记下图标原宽与品牌行原高，之后都相对它换算。
 			if (baseLogoWidth === 0) {
@@ -415,6 +416,13 @@ window.__ModuleLoader__.load({
 		let baseRowHeight = 0;
 		/** 品牌文字的基准字号。 */
 		let baseNameSize = 0;
+		/**
+		 * 最近一次写入尺寸的品牌节点。
+		 *
+		 * 侧栏折叠时 React 会卸载品牌节点，展开后重建，新节点没有内联 zoom 与行高；
+		 * 记录已处理的节点，DOM 变化时发现 brandIdentity 被替换就重跑 applyLogo()。
+		 */
+		let logoLayoutNode = null;
 
 		/** 读本地图片文件成 data URL。 */
 		function readImageFile(file) {
@@ -1386,6 +1394,8 @@ window.__ModuleLoader__.load({
 						scheduled = true;
 						requestAnimationFrame(() => {
 							scheduled = false;
+							const brandNow = document.querySelector('[data-dsh-density] [data-window-drag] span[class*="brandIdentity"]');
+							if (brandNow !== null && brandNow !== logoLayoutNode) applyLogo(current.logoSize, current.logoImage ?? '');
 							mountTrigger();
 							mountCaption();
 							positionPopover();
